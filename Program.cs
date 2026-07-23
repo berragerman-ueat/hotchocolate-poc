@@ -6,7 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<LibraryDbContext>(options =>
+//builder.Services.AddDbContext<LibraryDbContext>(options =>
+//{
+//    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
+//});
+
+builder.Services.AddDbContextFactory<LibraryDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
@@ -17,7 +22,10 @@ builder.Services
     .AddScoped<IAuthorRepository, AuthorRepository>()
                 .AddScoped<IAuthorService, AuthorService>();
 
-builder.AddGraphQL().AddTypes();//.AddTypes();
+builder.AddGraphQL()
+    .AddTypes()
+       .AddFiltering()
+    .AddSorting(); ;//.AddTypes();
                      //.AddType<AuthorType>()
                      //.AddType<BookType>()
                      //.AddQueryType<AuthorQueryType>()

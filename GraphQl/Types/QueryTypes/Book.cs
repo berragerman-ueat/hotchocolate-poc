@@ -1,17 +1,24 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using GettingStarted.Application.Abstraction;
+﻿using GettingStarted.Infrastructure;
+using GreenDonut.Data;  
+using HotChocolate.Types.Pagination;
 
 namespace GettingStarted.GraphQl.Types.QueryTypes
 {
     [QueryType]
     public static partial class Query
     {
-        public static async Task<List<Book>> GetBooks(int authorId, IBookService bookService, CancellationToken ct)
+        [UseFiltering]
+        [UseSorting]
+        public static async Task<PageConnection<Domain.Book>> GetBooksAsync(
+            PagingArguments pagingArgs,
+            QueryContext<Domain.Book> query,
+            LibraryDbContext libraryDbContext,
+            CancellationToken ct)
         {
-            var bookEntity = await bookService.GetBooksByAuthorIdAsync(authorId, ct);
-            return bookEntity.Select(b => new Book(b.Id, b.Title)).ToList();
+            var books = await libraryDbContext.Books.With(query).ToPageAsync(pagingArgs, ct);
+            return books;
+            //var bookEntity = await bookService.GetBooksByAuthorIdAsync(authorId, ct);
+            //return bookEntity;//.Select(b => new Book(b.Id, b.Title)).ToList();
         }
     }
 

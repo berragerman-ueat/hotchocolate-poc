@@ -1,34 +1,50 @@
+using GettingStarted.Application.Abstraction;
 using GettingStarted.GraphQl.DataLoaders;
+using GettingStarted.Infrastructure;
+using GreenDonut.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace GettingStarted.GraphQl.Types;
 
-public record Book(int Id, string Title, Author? Author = null);
+//public record Book(int Id, string Title, Author? Author = null);
 
-[ObjectType<Author>]
-public static partial class AuthorNode
+[ObjectType<Domain.Book>]
+public static partial class BookNode
 {
+    static partial void Configure(IObjectTypeDescriptor<Domain.Book> descriptor)
+    {
+        descriptor.Ignore(b => b.AuthorId);
+    }
+
     /// <summary>
-    /// Gets the list of books for a given author using the provided data loader.
-    /// It will be called when the Books field is requested in a GraphQL query.
+    /// Gets the author of a book asynchronously.
+    /// It will be called when the Author field is requested in a GraphQL query.
     /// </summary>
-    /// <param name="author">The author for which to get the books.</param>
-    /// <param name="booksByAuthorIdDataLoader">The data loader to retrieve books by author ID.</param>
+    /// <param name="book">The book for which to get the author.</param>
+    /// <param name="authorService">The service to retrieve author information.</param>
+    /// <param name="bookService">The service to retrieve book information.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The list of books for the given author.</returns>
-    /// <exception cref="Exception"></exception>
-    public static async Task<List<Book>> GetBooksAsync(
-        [Parent(requires: nameof(Author.Id))] Author author,
-        IBooksByAuthorIdDataLoader booksByAuthorIdDataLoader,
+    /// <returns>The author of the book.</returns>
+    public static async Task<Domain.Author> GetAuthorAsync(
+        [Parent(requires: nameof(Domain.Book.Id))] Domain.Book book,
+        //IAuthorService authorService,
+        //IBookService bookService,
+        QueryContext<Domain.Author> query,
+        IDbContextFactory<LibraryDbContext> dbContextFactory,
         CancellationToken cancellationToken)
     {
-        var books = await booksByAuthorIdDataLoader.LoadAsync(author.Id, cancellationToken);
+        //var bookEntity = await bookService.GetBookAsync(book.Id, cancellationToken);
+        //var authorEntity = await authorService.GetAuthorByIdAsync(bookEntity.AuthorId, cancellationToken);
+        await using var libraryDbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        if (books == null)
+        var authorEntity = await libraryDbContext.Authors.Select(query.Selector).FirstOrDefaultAsync(cancellationToken);
+
+        if (authorEntity == null)
         {
-            throw new Exception($"No books found for author with ID {author.Id}.");
+            throw new Exception($"Author with ID {book.AuthorId} not found.");
         }
-
-        return books.Select(book => new Book(book.Id, book.Title)).ToList();
+        return authorEntity;
+        //return new Author(authorEntity.Id, authorEntity.Name);
     }
 }
 

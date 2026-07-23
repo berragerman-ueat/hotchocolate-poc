@@ -1,30 +1,36 @@
 using GettingStarted.Application.Abstraction;
+using GettingStarted.Domain;
+using GettingStarted.GraphQl.DataLoaders;
 
 namespace GettingStarted.GraphQl.Types;
 
-public record Author(int Id, string Name, List<Book>? Books = null);
+//public record Author(int Id, string Name, List<Book>? Books = null);
 
-[ObjectType<Book>]
-public static partial class BookNode
+[ObjectType<Domain.Author>]
+public static partial class AuthorNode
 {
     /// <summary>
-    /// Gets the author of a book asynchronously.
-    /// It will be called when the Author field is requested in a GraphQL query.
+    /// Gets the list of books for a given author using the provided data loader.
+    /// It will be called when the Books field is requested in a GraphQL query.
     /// </summary>
-    /// <param name="book">The book for which to get the author.</param>
-    /// <param name="authorService">The service to retrieve author information.</param>
-    /// <param name="bookService">The service to retrieve book information.</param>
+    /// <param name="author">The author for which to get the books.</param>
+    /// <param name="booksByAuthorIdDataLoader">The data loader to retrieve books by author ID.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The author of the book.</returns>
-    public static async Task<Author> GetAuthorAsync(
-        [Parent(requires: nameof(Book.Id))] Book book,
-        IAuthorService authorService,
-        IBookService bookService,
+    /// <returns>The list of books for the given author.</returns>
+    /// <exception cref="Exception"></exception>
+    public static async Task<List<Book>> GetBooksAsync(
+        [Parent(requires: nameof(Author.Id))] Author author,
+        IBooksByAuthorIdDataLoader booksByAuthorIdDataLoader,
         CancellationToken cancellationToken)
     {
-        var bookEntity = await bookService.GetBookAsync(book.Id, cancellationToken);
-        var authorEntity = await authorService.GetAuthorByIdAsync(bookEntity.AuthorId, cancellationToken);
-        return new Author(authorEntity.Id, authorEntity.Name);
+        var books = await booksByAuthorIdDataLoader.LoadAsync(author.Id, cancellationToken);
+
+        if (books == null)
+        {
+            throw new Exception($"No books found for author with ID {author.Id}.");
+        }
+
+        return books.ToList();//.Select(book => new Book(book.Id, book.Title)).ToList();
     }
 }
 

@@ -8,10 +8,10 @@ namespace GettingStarted.GraphQl.Types.QueryTypes
     [QueryType]
     public static partial class Query
     {
-        public static async Task<List<Author>> GetAuthors(IAuthorService authorService, CancellationToken ct)
+        public static async Task<List<Domain.Author>> GetAuthors(IAuthorService authorService, CancellationToken ct)
         {
             var authors = await authorService.GetAllAuthorsAsync(ct);
-            return authors.Select(a => new Author(a.Id, a.Name)).ToList();
+            return authors;//.Select(a => new Author(a.Id, a.Name)).ToList();
         }
 
     }

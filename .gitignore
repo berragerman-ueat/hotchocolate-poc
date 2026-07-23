@@ -22,3 +22,5 @@ TestResult.xml
 # Others
 ~$*
 *.binlog
+
+.vs/

@@ -1,6 +1,9 @@
-﻿using GettingStarted.Infrastructure;
+﻿using GettingStarted.Application.Abstraction;
+using GettingStarted.Domain;
+using GettingStarted.Infrastructure;
 using GreenDonut.Data;  
 using HotChocolate.Types.Pagination;
+using Microsoft.EntityFrameworkCore;
 
 namespace GettingStarted.GraphQl.Types.QueryTypes
 {
@@ -9,16 +12,40 @@ namespace GettingStarted.GraphQl.Types.QueryTypes
     {
         [UseFiltering]
         [UseSorting]
-        public static async Task<PageConnection<Domain.Book>> GetBooksAsync(
-            PagingArguments pagingArgs,
+        public static Task<List<Domain.Book>> GetBooksAsync(
             QueryContext<Domain.Book> query,
-            LibraryDbContext libraryDbContext,
+            IBookRepository bookRepository,
             CancellationToken ct)
         {
-            var books = await libraryDbContext.Books.With(query).ToPageAsync(pagingArgs, ct);
+            return bookRepository.GetBooksQuery().With(query).ToListAsync(ct);
+        
+            //if (query.Predicate != null) {
+            //    booksQuery = booksQuery.Where(query.Predicate);
+            //}
+
+            //if (query.Selector != null)
+            //{
+            //    booksQuery = booksQuery.Select(query.Selector);
+            //}
+
+            //if (query.Sorting != null)
+            //{
+            //    booksQuery = booksQuery.OrderBy(query.Sorting);
+            //}
+            
+            //return await booksQuery.ToListAsync(ct);
+        }
+
+        [UseFiltering]
+        [UseSorting]
+        public static async Task<PageConnection<Domain.Book>> GetBooksPagedAsync(
+           PagingArguments pagingArgs,
+           QueryContext<Domain.Book> query,
+           IBookRepository bookRepository,
+           CancellationToken ct)
+        {
+            var books = await bookRepository.GetBooksQuery().With(query).ToPageAsync(pagingArgs, ct);
             return books;
-            //var bookEntity = await bookService.GetBooksByAuthorIdAsync(authorId, ct);
-            //return bookEntity;//.Select(b => new Book(b.Id, b.Title)).ToList();
         }
     }
 

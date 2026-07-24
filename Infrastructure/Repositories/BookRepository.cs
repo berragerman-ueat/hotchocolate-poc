@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Text;
 
 using GettingStarted.Application.Abstraction;
@@ -21,6 +22,13 @@ namespace GettingStarted.Infrastructure.Repositories
         {
             var book = await _db.Books.FirstOrDefaultAsync(b => b.Id == bookId, cancellationToken);
             return book;
+        }
+
+        public IQueryable<Book> GetBooksQuery()
+        {
+            var query = _db.Books.AsQueryable();
+
+            return query;
         }
 
         public async Task<List<Book>> GetBooksByAuthorIdAsync(int authorId, CancellationToken cancellationToken)
